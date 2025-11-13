@@ -102,3 +102,53 @@ def get_kv_retrieval_prompt(
         formatted_kv_records += start_character + data_string + end_character
 
     return prompt_template.format(formatted_kv_records=formatted_kv_records, key=key)
+
+
+def get_multihop_qa_prompt(
+    question: str,
+    documents: List[Document],
+    prompt_style: str = "basic",
+):
+    """Generate multi-hop QA prompt for financial law questions.
+
+    Args:
+        question: The question to answer
+        documents: List of law article documents (gold + distractors)
+        prompt_style: Style of prompt to use
+            - "basic": Simple prompt asking for answer
+            - "with_citation": Asks model to cite article numbers
+            - "with_reasoning": Asks model to show step-by-step reasoning
+
+    Returns:
+        Formatted prompt string
+    """
+    if not question:
+        raise ValueError(f"Provided `question` must be truthy, got: {question}")
+    if not documents:
+        raise ValueError(f"Provided `documents` must be truthy, got: {documents}")
+
+    # Select prompt template based on style
+    if prompt_style == "basic":
+        prompt_filename = "multihop_qa.prompt"
+    elif prompt_style == "with_citation":
+        prompt_filename = "multihop_qa_with_citation.prompt"
+    elif prompt_style == "with_reasoning":
+        prompt_filename = "multihop_qa_reasoning.prompt"
+    else:
+        raise ValueError(f"Unknown prompt_style: {prompt_style}")
+
+    with open(PROMPTS_ROOT / prompt_filename) as f:
+        prompt_template = f.read().rstrip("\n")
+
+    # Format the documents into strings
+    # For legal documents, we use a cleaner format
+    formatted_documents = []
+    for document_index, document in enumerate(documents):
+        formatted_documents.append(
+            f"[조항 {document_index+1}] {document.title}\n{document.text}"
+        )
+
+    return prompt_template.format(
+        question=question,
+        search_results="\n\n".join(formatted_documents)
+    )

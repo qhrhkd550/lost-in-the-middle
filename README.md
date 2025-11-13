@@ -12,6 +12,9 @@ Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172).
 - [Key-Value Retrieval Experiments](#key-value-retrieval-experiments)
 - [Key-Value Retrieval Data](#key-value-retrieval-data)
   * [Generating new key-value retrieval data](#generating-new-key-value-retrieval-data)
+- [**NEW: Multi-Hop QA Experiments**](#multi-hop-qa-experiments)
+  * [Quick Start](#quick-start)
+  * [Full Documentation](#full-documentation)
 - [Testing Prompting Templates](#testing-prompting-templates)
 - [References](#references)
 
@@ -152,10 +155,63 @@ python -u ./scripts/make_kv_retrieval_data.py \
     --output-path kv-retrieval_data/kv-retrieval-300_keys.jsonl.gz
 ```
 
+## Multi-Hop QA Experiments
+
+**NEW**: This repository now includes support for multi-hop question answering experiments, inspired by [Lost in the Middle, and In-Between](https://arxiv.org/abs/2412.10079).
+
+Multi-hop QA extends the original "Lost in the Middle" research by investigating how language models perform when **multiple relevant documents** (e.g., multiple law articles) are required to answer a question, and these documents are positioned at various locations in the context.
+
+### Quick Start
+
+```bash
+# 1. Prepare your data (CSV with question, answer, context columns)
+# See examples/sample_financial_law_qa.csv
+
+# 2. Generate multi-hop QA data with evenly distributed gold contexts
+python ./scripts/make_multihop_qa_data.py \
+    --input-csv examples/sample_financial_law_qa.csv \
+    --num-gold-contexts 3 \
+    --num-distractor-contexts 17 \
+    --placement-strategy evenly_distributed \
+    --distractor-csv examples/sample_distractor_articles.csv \
+    --output-path qa_data/multihop_evenly.jsonl.gz
+
+# 3. Generate all placement variants at once
+./scripts/generate_all_multihop_variants.sh \
+    examples/sample_financial_law_qa.csv \
+    qa_data/multihop \
+    3 17 500 42
+
+# 4. Evaluate predictions with position-aware analysis
+python ./scripts/evaluate_multihop_qa_responses.py \
+    --input-path predictions.jsonl.gz \
+    --output-path results.jsonl.gz \
+    --analyze-by-position
+```
+
+### Full Documentation
+
+For detailed instructions on:
+- **Data format requirements** (CSV structure, law article formats)
+- **All 7 placement strategies** (all_start, all_end, evenly_distributed, middle_clustered, edges_only, random, custom)
+- **Position-aware evaluation metrics**
+- **Experimental workflows**
+- **Troubleshooting**
+
+Please see **[MULTIHOP_EXPERIMENTS.md](./MULTIHOP_EXPERIMENTS.md)**.
+
+### Key Features
+
+- 📊 **7 placement strategies** to test different gold context positions
+- 🔍 **Position-aware evaluation** showing performance by context location
+- 📈 **Inter-gold distance analysis** measuring impact of spacing between relevant contexts
+- 🎯 **Supports any domain** with CSV input (finance law, medical QA, etc.)
+- ⚡ **Batch generation** for comprehensive experiments
+
 ## Testing Prompting Templates
 
 Code for converting the examples into string prompts is in
-[`src/lost_in_the_middle/prompting.py`](./src/lost_in_the_middle/prompting.py). 
+[`src/lost_in_the_middle/prompting.py`](./src/lost_in_the_middle/prompting.py).
 After following the installation instructions above, you can run tests with:
 
 ``` sh

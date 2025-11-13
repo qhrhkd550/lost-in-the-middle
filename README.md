@@ -163,11 +163,32 @@ Multi-hop QA extends the original "Lost in the Middle" research by investigating
 
 ### Quick Start
 
-```bash
-# 1. Prepare your data (CSV with question, answer, context columns)
-# See examples/sample_financial_law_qa.csv
+**Option A: Separated CSV Format** (Recommended for custom data)
 
-# 2. Generate multi-hop QA data with evenly distributed gold contexts
+If your CSV already has gold and distractor contexts in separate columns:
+
+```bash
+# CSV Format: context, question, gold_answer, expand_context
+python ./scripts/make_multihop_qa_data_from_separated.py \
+    --input-csv your_data.csv \
+    --num-gold-contexts 3 \
+    --num-distractor-contexts 17 \
+    --placement-strategy evenly_distributed \
+    --output-path qa_data/multihop_evenly.jsonl.gz
+
+# Generate all variants at once
+./scripts/generate_all_multihop_variants_separated.sh \
+    your_data.csv qa_data/multihop 3 17 500 42
+```
+
+See **[MULTIHOP_EXPERIMENTS_SEPARATED.md](./MULTIHOP_EXPERIMENTS_SEPARATED.md)** for detailed guide.
+
+**Option B: Mixed CSV Format** (For retrieval-style data)
+
+If your CSV has mixed contexts that need automatic gold/distractor detection:
+
+```bash
+# CSV Format: question, answer, context
 python ./scripts/make_multihop_qa_data.py \
     --input-csv examples/sample_financial_law_qa.csv \
     --num-gold-contexts 3 \
@@ -175,14 +196,11 @@ python ./scripts/make_multihop_qa_data.py \
     --placement-strategy evenly_distributed \
     --distractor-csv examples/sample_distractor_articles.csv \
     --output-path qa_data/multihop_evenly.jsonl.gz
+```
 
-# 3. Generate all placement variants at once
-./scripts/generate_all_multihop_variants.sh \
-    examples/sample_financial_law_qa.csv \
-    qa_data/multihop \
-    3 17 500 42
+**Evaluation:**
 
-# 4. Evaluate predictions with position-aware analysis
+```bash
 python ./scripts/evaluate_multihop_qa_responses.py \
     --input-path predictions.jsonl.gz \
     --output-path results.jsonl.gz \
